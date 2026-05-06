@@ -30,17 +30,13 @@ export default class OpenLinkUnderHeaderPlugin extends Plugin {
     const cursor = editor.getCursor();
     const lines = this.getEditorLines(editor);
     const heading = this.findClosestHeading(lines, cursor.line);
+    const startLine = heading ? heading.line + 1 : 0;
+    const endLine = heading ? this.findSectionEnd(lines, heading) : lines.length;
 
-    if (!heading) {
-      new Notice("No heading found above the cursor.");
-      return;
-    }
-
-    const endLine = this.findSectionEnd(lines, heading);
-    const links = this.collectLinks(lines, heading.line + 1, endLine);
+    const links = this.collectLinks(lines, startLine, endLine);
 
     if (links.length === 0) {
-      new Notice("No links found under the current heading.");
+      new Notice(heading ? "No links found under the current heading." : "No links found in this note.");
       return;
     }
 
@@ -86,14 +82,33 @@ export default class OpenLinkUnderHeaderPlugin extends Plugin {
 
   private collectLinks(lines: string[], startLine: number, endLine: number): LinkCandidate[] {
     const links: LinkCandidate[] = [];
+    const frontmatterEndLine = this.findFrontmatterEndLine(lines);
 
     for (let lineNumber = startLine; lineNumber < endLine; lineNumber += 1) {
+      if (frontmatterEndLine !== null && lineNumber <= frontmatterEndLine) {
+        continue;
+      }
+
       const line = lines[lineNumber];
       const markdownRanges = this.collectMarkdownLinks(line, lineNumber, links);
       this.collectBareUrls(line, lineNumber, markdownRanges, links);
     }
 
     return links;
+  }
+
+  private findFrontmatterEndLine(lines: string[]): number | null {
+    if (lines[0]?.trim() !== "---") {
+      return null;
+    }
+
+    for (let lineNumber = 1; lineNumber < lines.length; lineNumber += 1) {
+      if (lines[lineNumber].trim() === "---") {
+        return lineNumber;
+      }
+    }
+
+    return null;
   }
 
   private collectMarkdownLinks(line: string, lineNumber: number, links: LinkCandidate[]): Array<[number, number]> {
