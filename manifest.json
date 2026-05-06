@@ -1,0 +1,10 @@
+{
+  "id": "open-link-under-header",
+  "name": "Open Link Under Header",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Pick and open links from the closest Markdown heading section.",
+  "author": "Jeffrey Kishner",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}
